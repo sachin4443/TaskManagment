@@ -74,12 +74,12 @@ export default function DashboardPage() {
       {r && (
         <>
           <div className="row g-3 mb-3">
-            <div className="col-6 col-md-4 col-xl-2"><StatCard icon="bi-list-task" label="Total tasks" value={r.summary.total} onClick={() => navigate('/tasks')} /></div>
-            <div className="col-6 col-md-4 col-xl-2"><StatCard icon="bi-check2-circle" color="success" label="Completed" value={r.summary.completed} onClick={() => navigate('/tasks?status=Completed')} /></div>
-            <div className="col-6 col-md-4 col-xl-2"><StatCard icon="bi-hourglass-split" color="info" label="Pending" value={r.summary.pending} hint={`${r.summary.inProgress} in progress`} /></div>
-            <div className="col-6 col-md-4 col-xl-2"><StatCard icon="bi-exclamation-octagon" color="danger" label="Overdue" value={r.summary.overdue} onClick={() => navigate('/tasks?overdue=true')} /></div>
-            <div className="col-6 col-md-4 col-xl-2"><StatCard icon="bi-calendar-week" color="warning" label="Due in 7 days" value={r.summary.dueThisWeek} /></div>
-            <div className="col-6 col-md-4 col-xl-2"><StatCard icon="bi-graph-up-arrow" color={rateColor(r.summary.completionRate)} label="Completion" value={`${r.summary.completionRate}%`} hint={`On-time ${r.summary.onTimeRate}%`} /></div>
+            <div className="col-6 col-md-4 col-xxl-2"><StatCard icon="bi-list-task" label="Total tasks" value={r.summary.total} onClick={() => navigate('/tasks')} /></div>
+            <div className="col-6 col-md-4 col-xxl-2"><StatCard icon="bi-check2-circle" color="success" label="Completed" value={r.summary.completed} onClick={() => navigate('/tasks?status=Completed')} /></div>
+            <div className="col-6 col-md-4 col-xxl-2"><StatCard icon="bi-hourglass-split" color="info" label="Pending" value={r.summary.pending} hint={`${r.summary.inProgress} in progress`} /></div>
+            <div className="col-6 col-md-4 col-xxl-2"><StatCard icon="bi-exclamation-octagon" color="danger" label="Overdue" value={r.summary.overdue} onClick={() => navigate('/tasks?overdue=true')} /></div>
+            <div className="col-6 col-md-4 col-xxl-2"><StatCard icon="bi-calendar-week" color="warning" label="Due in 7 days" value={r.summary.dueThisWeek} /></div>
+            <div className="col-6 col-md-4 col-xxl-2"><StatCard icon="bi-graph-up-arrow" color={rateColor(r.summary.completionRate)} label="Completion" value={`${r.summary.completionRate}%`} hint={`On-time ${r.summary.onTimeRate}%`} /></div>
           </div>
 
           <div className="row g-3 mb-3">
