@@ -125,8 +125,12 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPermit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
-builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = storage.MaxUploadBytes * 10);
-builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = storage.MaxUploadBytes * 10);
+// Request body limits. Kestrel limits apply when self-hosted or behind a reverse proxy; under IIS in-process
+// hosting the IIS server options apply instead (plus requestLimits/maxAllowedContentLength in web.config).
+var maxRequestBody = storage.MaxUploadBytes * 10;
+builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = maxRequestBody);
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = maxRequestBody);
+builder.Services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = maxRequestBody);
 
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
@@ -136,11 +140,23 @@ builder.Services.AddControllers()
     });
 builder.Services.AddEndpointsApiExplorer();
 
+// X-Forwarded-* headers are only honoured when explicitly enabled (e.g. behind Nginx, a load balancer or ARR).
+// Under IIS the ASP.NET Core Module already supplies the real client IP and scheme, so trusting these headers
+// from arbitrary clients would allow IP spoofing (and bypassing the login rate limiter).
+var trustForwardedHeaders = config.GetValue("ForwardedHeaders:Enabled", false);
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.KnownNetworks.Clear();
-    o.KnownProxies.Clear();
+    var proxies = config.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? Array.Empty<string>();
+    if (proxies.Length > 0)
+    {
+        foreach (var ip in proxies) o.KnownProxies.Add(System.Net.IPAddress.Parse(ip));
+    }
+    else
+    {
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+    }
 });
 
 var app = builder.Build();
@@ -149,7 +165,7 @@ var app = builder.Build();
 if (config.GetValue("Database:MigrateOnStartup", true))
     await DbInitializer.InitializeAsync(app.Services, app.Logger);
 
-app.UseForwardedHeaders();
+if (trustForwardedHeaders) app.UseForwardedHeaders();
 app.UseMiddleware<ExceptionMiddleware>();
 
 if (!app.Environment.IsDevelopment())
