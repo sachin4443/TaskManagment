@@ -268,4 +268,6 @@ TaskManagment/
 └── docs/IMPLEMENTATION_GUIDE.md  # architecture & implementation details
 ```
 
+An illustrated end-user manual for employees, team leads and administrators is in **[docs/ToDo-Report-User-Guide.pdf](docs/ToDo-Report-User-Guide.pdf)**.
+
 See **[docs/IMPLEMENTATION_GUIDE.md](docs/IMPLEMENTATION_GUIDE.md)** for architecture, security model, data model, API reference and extension guidance.
