@@ -1,0 +1,21 @@
+{
+  "name": "todo-report",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ToDo Report - Task Management System (ASP.NET Core 8 + React + PostgreSQL)",
+  "scripts": {
+    "setup": "npm install && npm --prefix client install && dotnet tool restore && dotnet restore",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "dotnet watch run --project src/TodoReport.Api --launch-profile http --non-interactive",
+    "dev:web": "npm --prefix client run dev",
+    "build": "npm --prefix client run build && dotnet build -c Release",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "dotnet test",
+    "test:web": "npm --prefix client test",
+    "publish": "dotnet publish src/TodoReport.Api -c Release -o publish",
+    "migrations:add": "dotnet tool run dotnet-ef migrations add --project src/TodoReport.Api -o Data/Migrations"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
