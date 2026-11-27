@@ -11,8 +11,8 @@ For installation and running instructions see the [README](../README.md).
  Browser (React SPA)
    │  fetch /api/*  (Authorization: Bearer <JWT>)
    ▼
- ASP.NET Core 8 ─────────────────────────────────────────────────────────────
-   Middleware: ForwardedHeaders → ExceptionMiddleware → security headers →
+ ASP.NET Core 10 (IIS in-process or Kestrel) ─────────────────────────────────
+   Middleware: [ForwardedHeaders, opt-in] → ExceptionMiddleware → security headers →
                static files (wwwroot, production) → RateLimiter → JWT auth
    Controllers  ──►  Services (business rules)  ──►  AppDbContext (EF Core)
         │                    │                              │
@@ -29,9 +29,23 @@ For installation and running instructions see the [README](../README.md).
 **Development:** `npm run dev` runs `dotnet watch` (API on :5000) and Vite (:5173) with `concurrently`. Vite proxies `/api` to the API,
 so the browser only talks to one origin and no CORS configuration is needed.
 
+**Platform:** .NET 10 LTS, EF Core 10, Npgsql EF Core 10, MailKit 5, ClosedXML 0.105. The SDK is pinned by `global.json`.
+
 **Production:** `dotnet publish` triggers the `PublishClientApp` MSBuild target in `TodoReport.Api.csproj`, which runs `npm ci && npm run build`
 in `client/` and adds `client/dist/**` to the publish output under `wwwroot/`. `UseStaticFiles` + `MapFallbackToFile("index.html")`
 serve the SPA; `/api/**` routes that do not exist return a JSON 404 rather than the SPA.
+
+**IIS hosting:** the publish output contains `web.config` (from `src/TodoReport.Api/web.config`) configuring the ASP.NET Core Module V2
+with `hostingModel="inprocess"`. Consequences handled in code/config:
+
+- Request size: under in-process IIS, Kestrel limits do not apply. `IISServerOptions.MaxRequestBodySize` is set in `Program.cs` and
+  `requestLimits/maxAllowedContentLength` in `web.config` (IIS default is 30 MB). Per-action `[RequestSizeLimit]` attributes still apply.
+- WebDAV is removed in `web.config` so `PUT`/`DELETE` reach the API.
+- Background services (email sender, reminder scanner) live in the worker process; the app pool must use *AlwaysRunning*, idle time-out 0
+  and *Preload Enabled* so reminders keep firing when nobody is browsing.
+- Client IP/scheme come from the ASP.NET Core Module. Forwarded headers are therefore **opt-in** (`ForwardedHeaders:Enabled`) — trusting
+  them by default would let any client spoof `X-Forwarded-For` and evade the per-IP login rate limiter.
+- `App_Data` (uploads, branding, JWT key, data-protection keys) must be writable by the app pool identity and preserved across deployments.
 
 ## 2. Backend structure
 
@@ -77,6 +91,13 @@ Key indexes: unique `Users.UserName`, `Users.Email`, `Roles.Name`, `Teams.Name`;
 `Notifications(UserId, IsRead)`; `AuditLogs(CreatedAt)` and `(EntityType, EntityId)`.
 
 User IDs and emails are normalised to lower case, which makes uniqueness and login case-insensitive.
+
+### Framework upgrades and migrations
+
+The upgrade from EF Core 8 to EF Core 10 required **no migration**: `dotnet ef migrations has-pending-model-changes` reports no changes,
+and the generated migration SQL is identical except for the product version stored in `__ef_migrations_history`.
+EF Core 9+ throws at startup when the model differs from the latest snapshot (`PendingModelChangesWarning`), so always run that command
+after changing entities or upgrading EF and add a migration if it reports changes.
 
 ### Adding a migration
 
